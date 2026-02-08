@@ -9,8 +9,6 @@ function rowsToArray(t) {
 }
 
 function HTMLToRTF(parent, header, activeLanguage, config, ctx, document, author) {
-  ctx.headingsList = [];
-
   function clearHash(text) {
     let cleanedText = text;
     if (text.endsWith('#'))
@@ -21,12 +19,10 @@ function HTMLToRTF(parent, header, activeLanguage, config, ctx, document, author
   const handlerBold = (node, ctx, children) => `{\\b ${encodeToUTF(children)}\\b0}`;
 
   function getLabel(node) {
-    if (node?.lastChild?.getAttribute) {
-      const href = node.lastChild.getAttribute('href')?.substring(1).replace(/[-.]/g, '_');
-      if (href)
-        return `{\\*\\bkmkstart sec_${href}}{\\*\\bkmkend sec_${href}}`;
-    }
-    return '';
+    const found = [... node?.childNodes].filter(x => x.getAttribute)
+      .map(x => x.getAttribute('href')?.substring(1).replace(/[-.]/g, '_') || x.id).filter(x => x)
+      .map(x => `{\\*\\bkmkstart sec_${x}}{\\*\\bkmkend sec_${x}}`).join('') || '';
+    return found;
   }
 
   function escapeRTF(text) {
@@ -201,24 +197,12 @@ function HTMLToRTF(parent, header, activeLanguage, config, ctx, document, author
       if (children.trim().replace('\\#', '#').length == 1)
         return '';
 
-      // bookmark
-      let href = node.getAttribute('href') || '';
-      if (!href) {
-        href = node.getAttribute('id') || '';
-        if (href) {
-          const name = href.replace(/[-.]/g, '_');
-          
-          if (node.parentElement.tagName.toLowerCase().substring(0, 1) == 'h' && !ctx.headingsList.includes(node.parentElement)) {
-            //cannot be inside heading -> heading closed just now
-            ctx.headingsList.push(node.parentElement);
-            return `}{\\*\\bkmkstart sec_${name}}{\\*\\bkmkend sec_${name}`;
-          } else {
-            return `{\\*\\bkmkstart sec_${name}}{\\*\\bkmkend sec_${name}}`;
-          }
-        }
-      }
+      let href = node.getAttribute('id') || '';
+      if (href && node.parentElement.tagName.toLowerCase().substring(0, 1) == 'h')
+        return;
 
       // local text hyperlink
+      href = node.getAttribute('href') || '';
       href = decodeURI(href || '');
 
       if (href.startsWith('http')) {
