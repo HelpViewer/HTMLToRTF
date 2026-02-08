@@ -9,20 +9,22 @@ function rowsToArray(t) {
 }
 
 function HTMLToRTF(parent, header, activeLanguage, config, ctx, document, author) {
+  ctx.headingsList = [];
+
   function clearHash(text) {
     let cleanedText = text;
     if (text.endsWith('#'))
       cleanedText = text.substring(0, text.length - 1);
-    return cleanedText.trim();
+    return encodeToUTF(cleanedText.trim());
   }
 
-  const handlerBold = (node, ctx, children) => `{\\b ${children}\\b0}`;
+  const handlerBold = (node, ctx, children) => `{\\b ${encodeToUTF(children)}\\b0}`;
 
   function getLabel(node) {
     if (node?.lastChild?.getAttribute) {
-      const href = node.lastChild.getAttribute('href')?.substring(1).replace(/-/g, '--');
+      const href = node.lastChild.getAttribute('href')?.substring(1).replace(/[-.]/g, '_');
       if (href)
-        return `{\\*\\bkmkstart sec:${href}}{\\*\\bkmkend sec:${href}}`;
+        return `{\\*\\bkmkstart sec_${href}}{\\*\\bkmkend sec_${href}}`;
     }
     return '';
   }
@@ -204,8 +206,15 @@ function HTMLToRTF(parent, header, activeLanguage, config, ctx, document, author
       if (!href) {
         href = node.getAttribute('id') || '';
         if (href) {
-          const name = href.replace(/-/g, '--');
-          return `{\\*\\bkmkstart sec:${name}}{\\*\\bkmkend sec:${name}}`;
+          const name = href.replace(/[-.]/g, '_');
+          
+          if (node.parentElement.tagName.toLowerCase().substring(0, 1) == 'h' && !ctx.headingsList.includes(node.parentElement)) {
+            //cannot be inside heading -> heading closed just now
+            ctx.headingsList.push(node.parentElement);
+            return `}{\\*\\bkmkstart sec_${name}}{\\*\\bkmkend sec_${name}`;
+          } else {
+            return `{\\*\\bkmkstart sec_${name}}{\\*\\bkmkend sec_${name}}`;
+          }
         }
       }
 
@@ -215,18 +224,18 @@ function HTMLToRTF(parent, header, activeLanguage, config, ctx, document, author
       if (href.startsWith('http')) {
         // external link (http)
         // RTF: {\field{\*\fldinst HYPERLINK "url"}{\fldrslt display}}
-        return `{\\field{\\*\\fldinst HYPERLINK "${href}"}{\\fldrslt ${children}}}`;
+        return `{\\field{\\*\\fldinst HYPERLINK "${href}"}{\\fldrslt ${encodeToUTF(children)}}}`;
       }
 
-      const rawHref = node.getAttribute('href')?.replace(/-/g, '--') || '';
+      const rawHref = node.getAttribute('href')?.replace(/[-.]/g, '_') || '';
       if (rawHref.startsWith('#')) {
         const name = rawHref.substring(1);
         // link to bookmark (chapter)
-        return `{\\field{\\*\\fldinst HYPERLINK \\l "sec:${name}"}{\\fldrslt ${children}}}`;
+        return `{\\field{\\*\\fldinst HYPERLINK \\\\l "sec_${name.replace(/[-.]/g, '_')}"}{\\fldrslt ${encodeToUTF(children)}}}`;
       } else {
         try {
           const absolute = node.href ? decodeURI(node.href) : href;
-          return `{\\field{\\*\\fldinst HYPERLINK "${absolute}"}{\\fldrslt ${children}}}`;
+          return `{\\field{\\*\\fldinst HYPERLINK "${absolute}"}{\\fldrslt ${encodeToUTF(children)}}}`;
         } catch (e) {
           return children;
         }
@@ -237,8 +246,29 @@ function HTMLToRTF(parent, header, activeLanguage, config, ctx, document, author
     style: (node, ctx, children) => '',
     br: (node, ctx, children) => `\\line ${children}`,
 
-    default: (node, ctx, children) => children
+    default: (node, ctx, children) => encodeToUTF(children)
   };
+
+  // function encodeToUTF(text) {
+  //   const bytes = encoder.encode(text);
+  //   let rtfText = Array.from(bytes)
+  //     .map(b => `\\\\'${b.toString(16).padStart(2,'0')}`).join('');
+  //   return rtfText;
+  // }
+
+  function encodeToUTF(rtfText) {
+    // let rtfText = '';
+    // for (let i = 0; i < text.length; i++) {
+    //   const cp = text.codePointAt(i);
+    //   let uCode = cp;
+    //   if (cp > 0xFFFF) {
+    //     uCode = 0x110000 - cp;
+    //   }
+    //   rtfText += `\\u${-uCode}?`;
+    //   if (cp > 0xFFFF) i++;
+    // }
+    return rtfText;
+  }
 
   function walk(node, ctx) {
     if (node.nodeType === Node.TEXT_NODE) 
