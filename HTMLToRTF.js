@@ -231,6 +231,7 @@ function HTMLToRTF(parent, header, activeLanguage, config, ctx, document, author
     script: (node, ctx, children) => '',
     style: (node, ctx, children) => '',
     br: (node, ctx, children) => `\\line ${children}`,
+    summary: (node, ctx, children) => `${children}\\par`,
 
     default: (node, ctx, children) => encodeToUTF(children)
   };
