@@ -132,12 +132,12 @@ function HTMLToRTF(parent, header, activeLanguage, config, ctx, document, author
       return handlers.img(node, ctx, children);
     },
 
-    h1: (node, ctx, children) => `{\\par{\\s1 ${escapeRTF(clearHash(children))}}${getLabel(node)}\\par}\n`,
-    h2: (node, ctx, children) => `{\\par{\\s2 ${escapeRTF(clearHash(children))}}${getLabel(node)}\\par}\n`,
-    h3: (node, ctx, children) => `{\\par{\\s3 ${escapeRTF(clearHash(children))}}${getLabel(node)}\\par}\n`,
-    h4: (node, ctx, children) => `{\\par{\\s4 ${escapeRTF(clearHash(children))}}${getLabel(node)}\\par}\n`,
-    h5: (node, ctx, children) => `{\\par{\\s5 ${escapeRTF(clearHash(children))}}${getLabel(node)}\\par}\n`,
-    h6: (node, ctx, children) => `{\\par{\\s6 ${escapeRTF(clearHash(children))}}${getLabel(node)}\\par}\n`,
+    h1: (node, ctx, children) => `{\\pard{\\s1 ${clearHash(children)}${getLabel(node)}\\par}\n`,
+    h2: (node, ctx, children) => `{\\pard{\\s2 ${clearHash(children)}${getLabel(node)}\\par}\n`,
+    h3: (node, ctx, children) => `{\\pard{\\s3 ${clearHash(children)}${getLabel(node)}\\par}\n`,
+    h4: (node, ctx, children) => `{\\pard{\\s4 ${clearHash(children)}${getLabel(node)}\\par}\n`,
+    h5: (node, ctx, children) => `{\\pard{\\s5 ${clearHash(children)}${getLabel(node)}\\par}\n`,
+    h6: (node, ctx, children) => `{\\pard{\\s6 ${clearHash(children)}${getLabel(node)}\\par}\n`,
 
     p: (node, ctx, children) => `{\\pard ${children}\\par}\n`,
 
@@ -219,6 +219,8 @@ function HTMLToRTF(parent, header, activeLanguage, config, ctx, document, author
       } else {
         try {
           const absolute = node.href ? decodeURI(node.href) : href;
+          if (!absolute)
+            return;
           return `{\\field{\\*\\fldinst HYPERLINK "${absolute}"}{\\fldrslt ${encodeToUTF(children)}}}`;
         } catch (e) {
           return children;
@@ -269,7 +271,10 @@ function HTMLToRTF(parent, header, activeLanguage, config, ctx, document, author
   document = document.replace(/_DOCNAME_/g, header);
   document = document.replace(/_LANG_/g, config[activeLanguage] || activeLanguage);
 
-  const rtfBody = walk(parent, ctx);
+  let rtfBody = walk(parent, ctx);
+  rtfBody = rtfBody.replace(/\\par\s*\{\s*\\pard{\\s/g, '\\pard{\\s');
+  rtfBody = rtfBody.replace(/ {\\pard \\par}/g, '');
+  rtfBody = rtfBody.replace(/{\\pard{\\s/, '\\pard{\\s');
 
   return [document, rtfBody];
 }
