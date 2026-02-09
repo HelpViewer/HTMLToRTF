@@ -1,0 +1,101 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+  <meta http-equiv="content-type" content="text/html; charset=utf-8">
+  <title>HTML to TeX conversion tool test</title>
+  <script src="../HTMLToRTF.js" type="text/javascript"></script>
+  </head>
+  <body>
+  <div id="htmData">
+<h1>HTMLToRTF</h1>
+<h2>Purposes</h2>
+<p>The purpose of this documentation is to describe:</p>
+<ul>
+<li>The concept of the conversion tool</li>
+<li>Provide example demo</li>
+</ul>
+<h2>Examples</h2>
+<h3>Ordered list</h3>
+<p>Some of the valuable awards are:</p>
+<ol>
+<li><strong>Game of the Year</strong></li>
+<li>Pulitzer Prize</li>
+<li>Nobel Prize</li>
+<li>Order of the British Empire</li>
+</ol>
+<h3>Table</h3>
+<table>
+<thead>
+<tr>
+<th>Left column</th>
+<th>Right column</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>One</td>
+<td><strong>1st</strong></td>
+</tr>
+<tr>
+<td>Two</td>
+<td>2nd</td>
+</tr>
+<tr>
+<td>Source</td>
+<td><a href="https://github.com/HelpViewer/HTMLToRTF">Git repository</a></td>
+</tr>
+</tbody>
+</table>
+<h3>source code listing (Prism)</h3>
+<div class="code-toolbar"><pre class="language-javascript line-numbers" tabindex="0"><code class="language-javascript"><span class="token keyword keyword-const">const</span> pluginName <span class="token operator">=</span> <span class="token string">'puiButtonObjectExplorer'</span><span class="token punctuation">;</span>
+<span class="token keyword keyword-const">const</span> pluginId <span class="token operator">=</span> <span class="token string">'-load'</span><span class="token punctuation">;</span>
+<span class="token keyword control-flow keyword-await">await</span> <span class="token function">deactivatePlugin</span><span class="token punctuation">(</span>pluginName<span class="token punctuation">,</span> pluginId<span class="token punctuation">)</span><span class="token punctuation">;</span>
+<span aria-hidden="true" class="line-numbers-rows"><span style="height: 24px;"></span><span style="height: 24px;"></span><span style="height: 24px;"></span></span><span class="line-numbers-sizer" style="display: none;"></span></code></pre><div class="toolbar"><div class="toolbar-item"><span>JavaScript</span></div><div class="toolbar-item"><button class="copy-to-clipboard-button" type="button" data-copy-state="copy"><span>Copy</span></button></div></div></div>
+  </div>
+
+<script>
+function convert() {
+  const htmData = document.getElementById('htmData');
+  const target = document.getElementById('outTA');
+
+const charMap = {
+  ':B': '\\',
+  ':C': '{',
+  ':D': '}'
+};
+  // redacted due to escape sequences
+  const doc = `:C:Brtf1:Bansi:Bdeff0
+:C:Bfonttbl:C:Bf0 Arial;:D:C:Bf1 Courier New;:D:D
+:C:Bcolortbl;:Bred0:Bgreen0:Bblue0;:D
+:C:Binfo:C:Btitle _DOCNAME_:D:C:Bauthor _AUTH_:D:C:Boperator _AUTH_:D:C:B*:Bcompany _AUTH1_:D:C:Bsubject _DOCNAME_:D:D
+:C:Bstylesheet
+:C:Bs1:Bsbasedon0:Bfs48:Bb Heading 1;:D
+:C:Bs2:Bsbasedon0:Bfs36:Bb Heading 2;:D
+:C:Bs3:Bsbasedon0:Bfs32:Bb Heading 3;:D
+:C:Bs4:Bsbasedon0:Bfs28:Bb Heading 4;:D
+:C:Bs5:Bsbasedon0:Bfs24:Bb Heading 5;:D
+:C:Bs6:Bsbasedon0:Bfs20:Bb Heading 6;:D
+:D
+:Bviewkind4:Buc1:Bpard:Bsa200:Bsl276:Bslmult1:Bf0:Bfs24
+:C:Bheader _DOCNAME_:Bpar
+_AUTH_:Bpar
+:D
+
+:C:Bfooter
+:Bpard:Bplain:Bf0:Bfs20:Bqr
+:C:Bfield:C:B*:Bfldinst PAGE:D:C:Bfldrslt 1:D:D / :C:Bfield:C:B*:Bfldinst NUMPAGES:D:C:Bfldrslt 1:D:D:Bpar
+:D
+%DOC%
+:D
+`.replace(/(:B)|(:C)|(:D)/g, match => charMap[match]);
+console.log("Template:\n", doc);
+  
+  //HTMLToRTF(parent, header, activeLanguage, config, ctx, doc, author)
+  const ctx = { listStack: [], i_img: 0, i_svg: 0, embeds: new Map() };
+  const result = HTMLToRTF(htmData, 'HTMLToRTF export test', 'en', [], ctx, doc, 'HTMLToRTF demo');
+  target.value = result[0].replace('%DOC%', result[1]);
+  console.log("Result: [template, converted document text] :\n", result);
+}
+</script>
+<br><button type="button" onclick="convert()">Convert to RTF</button><br>
+<textarea id="outTA" cols="50" rows="20"></textarea>
+  </body>
+</html>
