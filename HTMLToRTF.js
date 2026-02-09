@@ -168,7 +168,7 @@ function HTMLToRTF(parent, header, activeLanguage, config, ctx, document, author
 
     thead: (node, ctx, children) => {
       const cols = rowsToArray(children.trim());
-      const boldCols = cols.map(c => `{\\b ${escapeRTF(c)}\\b0}`).join('\\tab ');
+      const boldCols = cols.map(c => `{\\b ${escapeRTF(c).replace(/\\\\par/g, '\\tab')}\\b0}`).join('\\tab ').replace(/ \\tab \\tab/g, '').replace(/\\tab/g, '\\tab \\tab');
       return `${boldCols} \\par\n`;
     },
 
